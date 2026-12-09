@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEXR | پنل مدیریت وایرگارد</title>
+  <script src="https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl-fast.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: radial-gradient(circle at top right, #1e1b4b, #090d1a 55%, #040711 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 840px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 18px 22px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      backdrop-filter: blur(14px);
+      margin-bottom: 18px;
+    }
+    .brand-title { font-size: 20px; font-weight: bold; color: #38bdf8; }
+    .brand-sub { font-size: 12px; color: #a5b4fc; margin-top: 4px; }
+    .badge {
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      direction: ltr;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(129, 140, 248, 0.22);
+      backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h3 { margin: 0 0 12px 0; color: #60a5fa; font-size: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #070d19;
+      color: #f8fafc;
+      direction: ltr;
+      text-align: left;
+      font-size: 13px;
+    }
+    .row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    button {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #6366f1);
+      color: #fff;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary { background: #1e293b; border: 1px solid #334155; }
+    button.danger { background: #b91c1c; }
+    pre {
+      background: #04070f;
+      border: 1px solid #1e293b;
+      padding: 14px;
+      border-radius: 12px;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .peer {
+      background: rgba(7, 13, 25, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .peer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .meta { font-size: 12px; color: #94a3b8; margin-top: 6px; word-break: break-all; direction: ltr; text-align: left; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .actions button { padding: 7px 12px; font-size: 12px; }
+    .empty { color: #94a3b8; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <div class="brand-title">VEXR WireGuard Panel</div>
+        <div class="brand-sub">سازنده: تیم VEXR — کانفیگ غیرتکراری با تولید کلید در Runtime</div>
+      </div>
+      <span class="badge">s6.pergas.top:54699</span>
+    </div>
+
+    <div class="card">
+      <h3>تنظیمات کانفیگ سرور / Peer</h3>
+      <div class="grid">
+        <div>
+          <label>Peer PublicKey</label>
+          <input id="peerPub" />
+        </div>
+        <div>
+          <label>Endpoint</label>
+          <input id="endpoint" />
+        </div>
+        <div>
+          <label>DNS</label>
+          <input id="dns" />
+        </div>
+        <div>
+          <label>Subnet Prefix (/24)</label>
+          <input id="subnetPrefix" />
+        </div>
+        <div>
+          <label>AllowedIPs</label>
+          <input id="allowedIps" />
+        </div>
+        <div>
+          <label>PersistentKeepalive</label>
+          <input id="keepalive" />
+        </div>
+      </div>
+      <div class="row">
+        <button onclick="saveSettings()">ذخیره تنظیمات</button>
+        <button class="secondary" onclick="resetSettings()">بازگردانی به کانفیگ جدید</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>ساخت کاربر جدید (بدون تکرار کلید و IP)</h3>
+      <div class="row" style="margin-top:0;">
+        <input id="username" placeholder="نام کاربر (مثلاً user_1)" style="direction: rtl; text-align: right; flex: 1;" />
+        <button onclick="createPeer()">ساخت کانفیگ</button>
+      </div>
+      <div id="previewBox" style="display:none; margin-top:14px;">
+        <label>کانفیگ ساخته‌شده:</label>
+        <pre id="previewConf"></pre>
+        <div class="actions">
+          <button onclick="copyText(currentConf)">کپی کانفیگ</button>
+          <button class="secondary" onclick="downloadConf(currentUser, currentConf)">دانلود فایل .conf</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>کاربران ساخته‌شده</h3>
+      <div id="peersList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "vexr_wg_pergas_v1";
+    const DEFAULT_CFG = {
+      peerPub: "EYxMTk1KCuJmQeEBIsLyaHylSKh2LEk/l0uAJa1FJjg=",
+      endpoint: "s6.pergas.top:54699",
+      dns: "8.8.8.8",
+      subnetPrefix: "192.168.169.",
+      reservedIp: "192.168.169.172",
+      allowedIps: "0.0.0.0/0",
+      keepalive: "25"
+    };
+
+    let currentUser = "";
+    let currentConf = "";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { cfg: { ...DEFAULT_CFG }, peers: [] };
+        const parsed = JSON.parse(raw);
+        return {
+          cfg: { ...DEFAULT_CFG, ...(parsed.cfg || {}) },
+          peers: Array.isArray(parsed.peers) ? parsed.peers : []
+        };
+      } catch {
+        return { cfg: { ...DEFAULT_CFG }, peers: [] };
+      }
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toBase64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function generateRuntimeKeyPair() {
+      const kp = nacl.box.keyPair();
+      return {
+        privateKey: toBase64(kp.secretKey),
+        publicKey: toBase64(kp.publicKey)
+      };
+    }
+
+    function getNextUniqueIp(peers, cfg) {
+      const prefix = cfg.subnetPrefix.endsWith(".") ? cfg.subnetPrefix : cfg.subnetPrefix + ".";
+      const used = new Set(peers.map(p => p.ip));
+      used.add(prefix + "1");
+      if (cfg.reservedIp) used.add(cfg.reservedIp.trim());
+
+      for (let lastOctet = 2; lastOctet <= 254; lastOctet++) {
+        const candidate = prefix + lastOctet;
+        if (!used.has(candidate)) return candidate;
+      }
+      throw new Error("آی‌پی آزاد دیگری در این رنج باقی نمانده است.");
+    }
+
+    function buildClientConf(peer, cfg) {
+      const lines = [
+        "[Interface]",
+        `Address = ${peer.ip}/32`,
+        `PrivateKey = ${peer.privateKey}`,
+        `DNS = ${cfg.dns}`,
+        "[Peer]",
+        `PublicKey = ${cfg.peerPub}`,
+        `AllowedIPs = ${cfg.allowedIps}`,
+        `Endpoint = ${cfg.endpoint}`
+      ];
+      if (cfg.keepalive && cfg.keepalive.trim() !== "") {
+        lines.push(`PersistentKeepalive = ${cfg.keepalive.trim()}`);
+      }
+      return lines.join("\n");
+    }
+
+    function fillForm(cfg) {
+      document.getElementById("peerPub").value = cfg.peerPub;
+      document.getElementById("endpoint").value = cfg.endpoint;
+      document.getElementById("dns").value = cfg.dns;
+      document.getElementById("subnetPrefix").value = cfg.subnetPrefix;
+      document.getElementById("allowedIps").value = cfg.allowedIps;
+      document.getElementById("keepalive").value = cfg.keepalive;
+    }
+
+    function saveSettings() {
+      const state = loadState();
+      state.cfg = {
+        ...state.cfg,
+        peerPub: document.getElementById("peerPub").value.trim(),
+        endpoint: document.getElementById("endpoint").value.trim(),
+        dns: document.getElementById("dns").value.trim() || "8.8.8.8",
+        subnetPrefix: document.getElementById("subnetPrefix").value.trim() || "192.168.169.",
+        allowedIps: document.getElementById("allowedIps").value.trim() || "0.0.0.0/0",
+        keepalive: document.getElementById("keepalive").value.trim()
+      };
+      saveState(state);
+      render();
+      alert("تنظیمات ذخیره شد.");
+    }
+
+    function resetSettings() {
+      const state = loadState();
+      state.cfg = { ...DEFAULT_CFG };
+      saveState(state);
+      render();
+      alert("تنظیمات به مقادیر کانفیگ جدید بازگشت.");
+    }
+
+    function createPeer() {
+      const input = document.getElementById("username");
+      const username = input.value.trim();
+      if (!username) return alert("نام کاربر را وارد کن.");
+
+      const state = loadState();
+      if (state.peers.some(p => p.username.toLowerCase() === username.toLowerCase())) {
+        return alert("این نام کاربر قبلاً ساخته شده است.");
+      }
+
+      let ip;
+      try {
+        ip = getNextUniqueIp(state.peers, state.cfg);
+      } catch (err) {
+        return alert(err.message);
+      }
+
+      let keys = generateRuntimeKeyPair();
+      const existingPubs = new Set(state.peers.map(p => p.publicKey));
+      while (existingPubs.has(keys.publicKey)) {
+        keys = generateRuntimeKeyPair();
+      }
+
+      const peer = {
+        username,
+        ip,
+        privateKey: keys.privateKey,
+        publicKey: keys.publicKey
+      };
+
+      state.peers.unshift(peer);
+      saveState(state);
+      input.value = "";
+
+      currentUser = username;
+      currentConf = buildClientConf(peer, state.cfg);
+      document.getElementById("previewConf").textContent = currentConf;
+      document.getElementById("previewBox").style.display = "block";
+      render();
+    }
+
+    function deletePeer(username) {
+      const state = loadState();
+      state.peers = state.peers.filter(p => p.username !== username);
+      saveState(state);
+      render();
+    }
+
+    function downloadConf(filename, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${filename}.conf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => alert("کانفیگ کپی شد."));
+    }
+
+    function render() {
+      const state = loadState();
+      fillForm(state.cfg);
+
+      const list = document.getElementById("peersList");
+      if (!state.peers.length) {
+        list.innerHTML = "<p class='empty'>هنوز کاربری ساخته نشده است.</p>";
+        return;
+      }
+
+      list.innerHTML = state.peers.map(p => {
+        const conf = buildClientConf(p, state.cfg);
+        const enc = encodeURIComponent(conf);
+        return `
+          <div class="peer">
+            <div class="peer-head">
+              <strong>${p.username}</strong>
+              <span class="badge">${p.ip}/32</span>
+            </div>
+            <div class="meta">PublicKey: ${p.publicKey}</div>
+            <div class="actions">
+              <button onclick="downloadConf('${p.username}', decodeURIComponent('${enc}'))">دانلود ${p.username}.conf</button>
+              <button class="secondary" onclick="copyText(decodeURIComponent('${enc}'))">کپی</button>
+              <button class="danger" onclick="deletePeer('${p.username}')">حذف</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
